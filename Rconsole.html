@@ -192,6 +192,34 @@
         .btn-blue { background: var(--accent-blue); }
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
+        .team-switch-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-team-switch {
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 8px;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-team-switch.active.home {
+            background: var(--accent-home);
+            color: #fff;
+            border-color: var(--accent-home);
+        }
+        .btn-team-switch.active.guest {
+            background: var(--accent-guest);
+            color: #fff;
+            border-color: var(--accent-guest);
+        }
+
         .dual-rosters-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -361,31 +389,39 @@
 
         <div class="card">
             <div class="card-title">
-                <span>Roster Squadre in Diretta</span>
+                <span>Roster Squadra</span>
                 <div style="display:flex; gap:6px;">
                     <button class="btn-apply-team" style="padding:4px 8px;" onclick="syncRostersToOverlay(true)">↻ SYNC</button>
                     <button class="btn-apply-team" style="padding:4px 8px;" onclick="sendCmd('toggle_roster_graphic')">📺 TV</button>
                 </div>
             </div>
-            <div class="dual-rosters-grid">
-                <div class="roster-sub-column home">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:10px; font-weight:900; color:var(--accent-home); word-break:break-word;" id="match-roster-lbl-h">CASA</span>
-                        <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('home')">Reset</button>
-                    </div>
-                    <div id="match-player-buttons-home" class="player-buttons-grid">
-                        <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
-                    </div>
-                </div>
 
-                <div class="roster-sub-column guest">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span style="font-size:10px; font-weight:900; color:var(--accent-guest); word-break:break-word;" id="match-roster-lbl-g">OSPITI</span>
-                        <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('guest')">Reset</button>
-                    </div>
-                    <div id="match-player-buttons-guest" class="player-buttons-grid">
-                        <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
-                    </div>
+            <div class="team-switch-bar">
+                <button id="switch-btn-home" class="btn-team-switch active home" onclick="switchActiveRosterTeam('home')">
+                    🏠 <span id="switch-lbl-h">CASA</span>
+                </button>
+                <button id="switch-btn-guest" class="btn-team-switch guest" onclick="switchActiveRosterTeam('guest')">
+                    ✈️ <span id="switch-lbl-g">OSPITI</span>
+                </button>
+            </div>
+
+            <div id="match-roster-panel-home" class="roster-sub-column home">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:10px; font-weight:900; color:var(--accent-home); word-break:break-word;" id="match-roster-lbl-h">CASA</span>
+                    <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('home')">Reset</button>
+                </div>
+                <div id="match-player-buttons-home" class="player-buttons-grid">
+                    <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
+                </div>
+            </div>
+
+            <div id="match-roster-panel-guest" class="roster-sub-column guest" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:10px; font-weight:900; color:var(--accent-guest); word-break:break-word;" id="match-roster-lbl-g">OSPITI</span>
+                    <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('guest')">Reset</button>
+                </div>
+                <div id="match-player-buttons-guest" class="player-buttons-grid">
+                    <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
                 </div>
             </div>
         </div>
@@ -559,6 +595,7 @@
         let timeVisible = true;
         let rosterData = { home: [], guest: [] };
         let selectedPlayer = { home: null, guest: null };
+        let activeRosterTeam = 'home';
         let activeModalTeam = null;
         let activeModalIndex = null;
         let playerCardTimer = null;
@@ -569,6 +606,26 @@
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
             btnEl.classList.add('active');
+        }
+
+        window.switchActiveRosterTeam = function(team) {
+            activeRosterTeam = team;
+            const homeBtn = document.getElementById('switch-btn-home');
+            const guestBtn = document.getElementById('switch-btn-guest');
+            const homePanel = document.getElementById('match-roster-panel-home');
+            const guestPanel = document.getElementById('match-roster-panel-guest');
+
+            if (team === 'home') {
+                homeBtn.classList.add('active');
+                guestBtn.classList.remove('active');
+                homePanel.style.display = 'flex';
+                guestPanel.style.display = 'none';
+            } else {
+                guestBtn.classList.add('active');
+                homeBtn.classList.remove('active');
+                guestPanel.style.display = 'flex';
+                homePanel.style.display = 'none';
+            }
         }
 
         window.toggleScoreboardVisibility = function() {
@@ -632,14 +689,17 @@
 
         window.updateTeamName = function(type) {
             const val = document.getElementById(`input-team-${type}`).value.trim();
-            document.getElementById(`lbl-title-${type}`).innerText = val.toUpperCase();
+            const upper = val.toUpperCase();
+            document.getElementById(`lbl-title-${type}`).innerText = upper;
             if (type === 'h') {
-                document.getElementById('roster-lbl-h').innerText = val.toUpperCase();
-                document.getElementById('match-roster-lbl-h').innerText = val.toUpperCase();
+                document.getElementById('roster-lbl-h').innerText = upper;
+                document.getElementById('match-roster-lbl-h').innerText = upper;
+                document.getElementById('switch-lbl-h').innerText = upper;
             }
             if (type === 'g') {
-                document.getElementById('roster-lbl-g').innerText = val.toUpperCase();
-                document.getElementById('match-roster-lbl-g').innerText = val.toUpperCase();
+                document.getElementById('roster-lbl-g').innerText = upper;
+                document.getElementById('match-roster-lbl-g').innerText = upper;
+                document.getElementById('switch-lbl-g').innerText = upper;
             }
             sendCmd(`${type === 'h' ? 'nh' : 'ng'}|` + val);
         }
