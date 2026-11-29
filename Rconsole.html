@@ -114,6 +114,20 @@
             align-items: center;
         }
 
+        .selected-banner {
+            font-size: 10px;
+            font-weight: 900;
+            background: #030712;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-green);
+            color: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+
         .dual-teams-container {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -222,6 +236,10 @@
             text-align: left;
             transition: transform 0.1s ease;
         }
+        .player-grid-btn.active-selected {
+            border-color: var(--accent-green);
+            background: #064e3b;
+        }
         .player-grid-btn:active { transform: scale(0.98); background: #1f2937; }
 
         .p-btn-top {
@@ -302,30 +320,32 @@
             <div class="dual-teams-container">
                 <div class="team-column home">
                     <div class="team-col-header" id="lbl-title-h" style="color:var(--accent-home);">CASA</div>
+                    <div class="selected-banner" id="banner-sel-h"><span>Attivo:</span> <strong>Nessuno</strong></div>
                     <div class="grid-compact-3">
-                        <button class="btn-compact home-bg" onclick="sendCmd('h1')">+1</button>
-                        <button class="btn-compact home-bg" onclick="sendCmd('h2')">+2</button>
-                        <button class="btn-compact home-bg" onclick="sendCmd('h3')">+3</button>
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 1)">+1</button>
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 2)">+2</button>
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 3)">+3</button>
                     </div>
                     <div class="grid-compact-2">
-                        <button class="btn-compact home-bg" onclick="sendCmd('hf')">+ Fallo</button>
-                        <button class="btn-compact danger-bg" onclick="sendCmd('h-f')">- Fallo</button>
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 'foul')">+ Fallo</button>
+                        <button class="btn-compact danger-bg" onclick="applyUniversalAction('h', 'foul-sub')">- Fallo</button>
                     </div>
-                    <button class="btn-compact" onclick="sendCmd('h-1')">Rimuovi Punto (-1)</button>
+                    <button class="btn-compact" onclick="applyUniversalAction('h', -1)">Rimuovi Punto (-1)</button>
                 </div>
 
                 <div class="team-column guest">
                     <div class="team-col-header" id="lbl-title-g" style="color:var(--accent-guest);">OSPITI</div>
+                    <div class="selected-banner" id="banner-sel-g"><span>Attivo:</span> <strong>Nessuno</strong></div>
                     <div class="grid-compact-3">
-                        <button class="btn-compact guest-bg" onclick="sendCmd('g1')">+1</button>
-                        <button class="btn-compact guest-bg" onclick="sendCmd('g2')">+2</button>
-                        <button class="btn-compact guest-bg" onclick="sendCmd('g3')">+3</button>
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 1)">+1</button>
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 2)">+2</button>
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 3)">+3</button>
                     </div>
                     <div class="grid-compact-2">
-                        <button class="btn-compact guest-bg" onclick="sendCmd('gf')">+ Fallo</button>
-                        <button class="btn-compact danger-bg" onclick="sendCmd('g-f')">- Fallo</button>
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 'foul')">+ Fallo</button>
+                        <button class="btn-compact danger-bg" onclick="applyUniversalAction('g', 'foul-sub')">- Fallo</button>
                     </div>
-                    <button class="btn-compact" onclick="sendCmd('g-1')">Rimuovi Punto (-1)</button>
+                    <button class="btn-compact" onclick="applyUniversalAction('g', -1)">Rimuovi Punto (-1)</button>
                 </div>
             </div>
         </div>
@@ -344,7 +364,10 @@
         <div class="card">
             <div class="card-title">
                 <span>Roster a Pulsanti (Tocca Giocatore)</span>
-                <button class="btn-apply-team" style="padding:4px 8px;" onclick="sendCmd('toggle_roster_graphic')">📺 TV</button>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-apply-team" style="padding:4px 8px;" onclick="syncRostersToOverlay(true)">↻ SYNC</button>
+                    <button class="btn-apply-team" style="padding:4px 8px;" onclick="sendCmd('toggle_roster_graphic')">📺 TV</button>
+                </div>
             </div>
 
             <div class="dual-rosters-grid">
@@ -495,6 +518,7 @@
         let scoreboardVisible = true;
         let timeVisible = true;
         let rosterData = { home: [], guest: [] };
+        let selectedPlayer = { home: null, guest: null };
         let activeModalTeam = null;
         let activeModalIndex = null;
         let playerCardTimer = null;
@@ -516,6 +540,14 @@
             timeVisible = !timeVisible;
             sendCmd(timeVisible ? 'show_time|on' : 'show_time|off');
         }
+
+        window.addEventListener('keydown', function(e) {
+            const activeElement = document.activeElement;
+            if ((e.key === '<' || e.key === '>' || e.key === '+' || e.key === '=') && activeElement && activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                sendCmd('toggle');
+            }
+        }, true);
 
         window.sendCmd = function(cmd) {
             cmdCounter += 1;
@@ -561,8 +593,8 @@
         window.updateTeamName = function(type) {
             const val = document.getElementById(`input-team-${type}`).value.trim();
             document.getElementById(`lbl-title-${type}`).innerText = val.toUpperCase();
-            if(type === 'h') document.getElementById('roster-lbl-h').innerText = val.toUpperCase();
-            if(type === 'g') document.getElementById('roster-lbl-g').innerText = val.toUpperCase();
+            if (type === 'h') document.getElementById('roster-lbl-h').innerText = val.toUpperCase();
+            if (type === 'g') document.getElementById('roster-lbl-g').innerText = val.toUpperCase();
             sendCmd(`${type === 'h' ? 'nh' : 'ng'}|` + val);
         }
 
@@ -602,6 +634,9 @@
                 rosterData.guest = [];
             }
 
+            selectedPlayer.home = null;
+            selectedPlayer.guest = null;
+            updateSelectedBanners();
             renderPlayerButtons('home');
             renderPlayerButtons('guest');
             if (loadedAny) {
@@ -620,6 +655,21 @@
             }
         }
 
+        function updateSelectedBanners() {
+            ['home', 'guest'].forEach(team => {
+                const teamCode = team === 'home' ? 'h' : 'g';
+                const banner = document.getElementById(`banner-sel-${teamCode}`);
+                if (!banner) return;
+                const idx = selectedPlayer[team];
+                const player = (idx !== null && idx !== undefined) ? rosterData[team][idx] : null;
+                if (player) {
+                    banner.innerHTML = `<span>Attivo:</span> <strong style="color:var(--accent-green);">#${player.num} - ${player.name}</strong>`;
+                } else {
+                    banner.innerHTML = `<span>Attivo:</span> <strong>Nessuno</strong>`;
+                }
+            });
+        }
+
         function renderPlayerButtons(team) {
             const container = document.getElementById(`player-buttons-grid-${team}`);
             container.innerHTML = '';
@@ -628,8 +678,9 @@
                 return;
             }
             rosterData[team].forEach((player, index) => {
+                const isSelected = selectedPlayer[team] === index;
                 const btn = document.createElement('button');
-                btn.className = 'player-grid-btn';
+                btn.className = `player-grid-btn ${isSelected ? 'active-selected' : ''}`;
                 btn.innerHTML = `
                     <div class="p-btn-top">
                         <span class="p-btn-num">#${player.num}</span>
@@ -640,7 +691,12 @@
                         <span style="color:var(--accent-red);">F:${player.fl}</span>
                     </div>
                 `;
-                btn.onclick = () => openPlayerModal(team, index);
+                btn.onclick = () => {
+                    selectedPlayer[team] = index;
+                    updateSelectedBanners();
+                    renderPlayerButtons(team);
+                    openPlayerModal(team, index);
+                };
                 container.appendChild(btn);
             });
         }
@@ -648,6 +704,8 @@
         window.openPlayerModal = function(team, index) {
             activeModalTeam = team;
             activeModalIndex = index;
+            selectedPlayer[team] = index;
+            updateSelectedBanners();
             const player = rosterData[team][index];
             document.getElementById('modal-p-name').innerText = `#${player.num} - ${player.name}`;
             document.getElementById('modal-p-stats').innerText = `PTS: ${player.pts}  |  FALLI: ${player.fl}`;
@@ -656,30 +714,64 @@
 
         window.closePlayerModal = function() {
             document.getElementById('player-action-modal').classList.remove('open');
-            activeModalTeam = null; activeModalIndex = null;
+            activeModalTeam = null;
+            activeModalIndex = null;
         }
 
-        window.executePlayerAction = function(stat, val) {
-            if (activeModalTeam === null || activeModalIndex === null) return;
-            const teamCode = activeModalTeam === 'home' ? 'h' : 'g';
-            const teamRef = activeModalTeam;
-            let player = rosterData[teamRef][activeModalIndex];
+        function applyStatToPlayer(team, index, stat, val) {
+            const teamCode = team === 'home' ? 'h' : 'g';
+            const player = rosterData[team][index];
+            if (!player) return;
 
             if (stat === 'pts') {
                 if (val > 0) {
                     player.pts += val;
                     sendCmd(`${teamCode}${val}`);
                     if (val === 3) {
-                        triggerPlayerThreeCard(teamRef, player, 5000, 220);
+                        triggerPlayerThreeCard(team, player, 5000, 220);
                     }
                 } else {
                     player.pts = Math.max(0, player.pts + val);
                     sendCmd(`${teamCode}-1`);
                 }
             } else if (stat === 'fl') {
-                if (val > 0) { player.fl += val; sendCmd(`${teamCode}f`); }
-                else { player.fl = Math.max(0, player.fl + val); sendCmd(`${teamCode}-f`); }
+                if (val > 0) {
+                    player.fl += val;
+                    sendCmd(`${teamCode}f`);
+                } else {
+                    player.fl = Math.max(0, player.fl + val);
+                    sendCmd(`${teamCode}-f`);
+                }
             }
+        }
+
+        window.applyUniversalAction = function(teamCode, actionType) {
+            const teamKey = teamCode === 'h' ? 'home' : 'guest';
+            const selIdx = selectedPlayer[teamKey];
+            const hasPlayer = selIdx !== null && selIdx !== undefined && rosterData[teamKey][selIdx];
+
+            if (actionType === 'foul') {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'fl', 1);
+                else sendCmd(`${teamCode}f`);
+            } else if (actionType === 'foul-sub') {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'fl', -1);
+                else sendCmd(`${teamCode}-f`);
+            } else if (actionType === -1) {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'pts', -1);
+                else sendCmd(`${teamCode}-1`);
+            } else {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'pts', actionType);
+                else sendCmd(`${teamCode}${actionType}`);
+            }
+
+            renderPlayerButtons(teamKey);
+            syncRostersToOverlay(false);
+        }
+
+        window.executePlayerAction = function(stat, val) {
+            if (activeModalTeam === null || activeModalIndex === null) return;
+            const teamRef = activeModalTeam;
+            applyStatToPlayer(teamRef, activeModalIndex, stat, val);
             renderPlayerButtons(teamRef);
             syncRostersToOverlay(false);
             closePlayerModal();
@@ -707,6 +799,8 @@
             reader.onload = function(e) {
                 try {
                     parseAndApplyRoster(team, JSON.parse(e.target.result));
+                    selectedPlayer[team] = null;
+                    updateSelectedBanners();
                     renderPlayerButtons(team);
                     syncRostersToOverlay(false);
                     alert(`Roster ${team.toUpperCase()} caricato!`);
