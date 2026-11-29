@@ -497,7 +497,8 @@
         let rosterData = { home: [], guest: [] };
         let activeModalTeam = null;
         let activeModalIndex = null;
-        let cmdQueueTimer = null;
+        let playerCardTimer = null;
+        let cmdCounter = 0;
 
         window.switchTab = function(tabId, btnEl) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -516,26 +517,45 @@
             sendCmd(timeVisible ? 'show_time|on' : 'show_time|off');
         }
 
-        window.sendCmd = function(cmd, delayMs = 0) {
-            if (delayMs > 0) {
-                if (cmdQueueTimer) clearTimeout(cmdQueueTimer);
-                cmdQueueTimer = setTimeout(() => {
-                    set(ref(db, 'stream_control'), { cmd: cmd, t: Date.now() });
-                }, delayMs);
-                return;
-            }
-            set(ref(db, 'stream_control'), { cmd: cmd, t: Date.now() });
+        window.sendCmd = function(cmd) {
+            cmdCounter += 1;
+            set(ref(db, 'stream_control'), {
+                cmd: cmd,
+                t: Date.now(),
+                uid: `${Date.now()}_${cmdCounter}`
+            });
         }
 
         function triggerPlayerThreeCard(team, player, autoHideMs = 5000, delayMs = 220) {
+            if (playerCardTimer) {
+                clearTimeout(playerCardTimer);
+                playerCardTimer = null;
+            }
+
             const teamName = document.getElementById(`input-team-${team === 'home' ? 'h' : 'g'}`).value || (team === 'home' ? 'CASA' : 'OSPITI');
             const payload = JSON.stringify({
                 num: player.num,
                 name: player.name,
+                team: team,
                 teamName: teamName.toUpperCase(),
-                autoHideMs: autoHideMs
+                pts: player.pts,
+                fl: player.fl,
+                autoHideMs: autoHideMs,
+                sentAt: Date.now()
             });
-            sendCmd(`show_player_card|${payload}`, delayMs);
+
+            const pushCard = () => {
+                sendCmd(`show_player_card|${payload}`);
+            };
+
+            if (delayMs > 0) {
+                playerCardTimer = setTimeout(() => {
+                    playerCardTimer = null;
+                    pushCard();
+                }, delayMs);
+            } else {
+                pushCard();
+            }
         }
 
         window.updateTeamName = function(type) {
