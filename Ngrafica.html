@@ -279,7 +279,7 @@
             display: flex; flex-direction: column; justify-content: flex-end; 
             box-sizing: border-box; z-index: 9998; opacity: 0; pointer-events: none;
             transform: translateY(35px) scale(0.94);
-            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
             right: var(--ad-right-offset); 
             bottom: var(--ad-edge-offset); 
         }
@@ -314,8 +314,8 @@
 
         #player-corner-container.active .player-corner-photo img.animate-player {
             animation: 
-                player-pop-entrance 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-                player-idle-float 3.8s ease-in-out 0.65s infinite;
+                player-pop-entrance 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+                player-idle-float 3.8s ease-in-out 0.55s infinite;
         }
 
         .player-corner-card-bottom {
@@ -391,8 +391,8 @@
 
         #player-corner-container.active .player-corner-three-pt-banner {
             animation: 
-                three-pt-pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both,
-                three-pt-pulse-glow 1.3s ease-in-out 0.7s infinite;
+                three-pt-pop-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both,
+                three-pt-pulse-glow 1.3s ease-in-out 0.55s infinite;
         }
 
         .player-corner-three-pt-banner::after {
@@ -406,7 +406,7 @@
         }
 
         #player-corner-container.active .player-corner-three-pt-banner::after {
-            animation: three-pt-shimmer 1.8s ease-in-out 0.4s infinite;
+            animation: three-pt-shimmer 1.8s ease-in-out 0.25s infinite;
         }
 
         .three-pt-num {
@@ -885,11 +885,54 @@
             const container = document.getElementById('player-corner-container');
             const img = document.getElementById('p-corner-img');
             container.classList.remove('active');
-            setTimeout(() => img.classList.remove('animate-player'), 400);
+            setTimeout(() => img.classList.remove('animate-player'), 300);
 
             if (isAdRotationEnabled) {
                 startAdRotation();
             }
+        }
+
+        function triggerPlayerCard(data) {
+            stopAdRotation();
+            if (playerCardAutoHideTimer) {
+                clearTimeout(playerCardAutoHideTimer);
+                playerCardAutoHideTimer = null;
+            }
+
+            document.getElementById('p-corner-team').innerText = data.teamName || 'CASA';
+            document.getElementById('p-corner-num').innerText = `#${data.num ?? '00'}`;
+            document.getElementById('p-corner-name').innerText = data.name || 'GIOCATORE';
+
+            const img = document.getElementById('p-corner-img');
+            const container = document.getElementById('player-corner-container');
+
+            // Reset animazione e mostra SUBITO senza aspettare il caricamento rete
+            container.classList.remove('active');
+            img.classList.remove('animate-player');
+            void container.offsetWidth;
+
+            img.dataset.triedLower = '0';
+            img.dataset.triedDefault = '0';
+            img.onerror = function() {
+                if (this.dataset.triedLower !== '1') {
+                    this.dataset.triedLower = '1';
+                    this.src = `${fotoPath}${data.num}.png`;
+                } else if (this.dataset.triedDefault !== '1') {
+                    this.dataset.triedDefault = '1';
+                    this.src = `${fotoPath}default.jpg`;
+                } else {
+                    this.onerror = null;
+                }
+            };
+            img.src = `${fotoPath}${data.num}${ext}`;
+
+            img.classList.add('animate-player');
+            container.classList.add('active');
+
+            const duration = (data.autoHideMs && data.autoHideMs > 0) ? data.autoHideMs : 5000;
+            playerCardAutoHideTimer = setTimeout(() => {
+                hidePlayerCard();
+            }, duration);
         }
 
         function handleCommand(msg) {
@@ -910,59 +953,29 @@
 
             if (cmd === 'show_player_card') {
                 try {
-                    stopAdRotation();
-                    if (playerCardAutoHideTimer) {
-                        clearTimeout(playerCardAutoHideTimer);
-                        playerCardAutoHideTimer = null;
-                    }
-
-                    const data = JSON.parse(val);
-                    document.getElementById('p-corner-team').innerText = data.teamName || 'CASA';
-                    document.getElementById('p-corner-num').innerText = `#${data.num ?? '00'}`;
-                    document.getElementById('p-corner-name').innerText = data.name || 'GIOCATORE';
-                    
-                    const img = document.getElementById('p-corner-img');
-                    const container = document.getElementById('player-corner-container');
-
-                    container.classList.remove('active');
-                    img.classList.remove('animate-player');
-
-                    const showWithAnim = () => {
-                        void img.offsetWidth;
-                        img.classList.add('animate-player');
-                        container.classList.add('active');
-
-                        if (data.autoHideMs && data.autoHideMs > 0) {
-                            playerCardAutoHideTimer = setTimeout(() => {
-                                hidePlayerCard();
-                            }, data.autoHideMs);
-                        }
-                    };
-
-                    img.onload = function() {
-                        img.onload = null;
-                        img.onerror = null;
-                        showWithAnim();
-                    };
-
-                    img.onerror = function() {
-                        if (this.dataset.triedLower !== '1') {
-                            this.dataset.triedLower = '1';
-                            this.src = `${fotoPath}${data.num}.png`;
-                        } else if (this.dataset.triedDefault !== '1') {
-                            this.dataset.triedDefault = '1';
-                            this.src = `${fotoPath}default.jpg`;
-                        } else {
-                            this.onerror = null;
-                            showWithAnim();
-                        }
-                    };
-
-                    img.dataset.triedLower = '0';
-                    img.dataset.triedDefault = '0';
-                    img.src = `${fotoPath}${data.num}${ext}`;
+                    triggerPlayerCard(JSON.parse(val));
                 } catch (e) {
                     console.error('Errore parsing show_player_card:', e);
+                }
+            }
+
+            if (cmd === 'h3_player') {
+                sH += 3;
+                triggerThreePointerEffect('h');
+                try {
+                    triggerPlayerCard(JSON.parse(val));
+                } catch (e) {
+                    console.error('Errore parsing h3_player:', e);
+                }
+            }
+
+            if (cmd === 'g3_player') {
+                sG += 3;
+                triggerThreePointerEffect('g');
+                try {
+                    triggerPlayerCard(JSON.parse(val));
+                } catch (e) {
+                    console.error('Errore parsing g3_player:', e);
                 }
             }
 
