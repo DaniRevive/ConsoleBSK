@@ -522,10 +522,10 @@
         .full-screen-gate.active .ribbon-red { animation: ribbon-slide-left 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both; }
         .full-screen-gate.active .ribbon-blue { animation: ribbon-slide-right 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both; }
         
-        .match-row { display: flex; gap: 85px; align-items: center; justify-content: center; margin-bottom: 30px; width: 100%; max-width: 1400px; }
+        .match-row { display: flex; gap: 85px; align-items: center; justify-content: center; margin-bottom: 30px; width: 100%; max-width: 1480px; }
         .match-row img { width: 210px; height: 210px; object-fit: contain; }
         
-        .team-gate-col-left, .team-gate-col-right { display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 450px; }
+        .team-gate-col-left, .team-gate-col-right { display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 520px; }
         .full-screen-gate.active .team-gate-col-left { animation: logo-fly-left 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
         .full-screen-gate.active .team-gate-col-right { animation: logo-fly-right 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
 
@@ -537,8 +537,8 @@
 
         .gate-team-name {
             font-size: 38px; font-weight: 900; margin-top: 18px; color: #fff;
-            max-width: 440px; width: 100%; line-height: 1.2; text-align: center; text-transform: uppercase;
-            text-shadow: 0 3px 8px rgba(0,0,0,0.95); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+            max-width: 520px; width: 100%; line-height: 1.2; text-align: center; text-transform: uppercase;
+            text-shadow: 0 3px 8px rgba(0,0,0,0.95); white-space: nowrap;
         }
 
         .gate-score-val { font-size: 138px; margin: 10px 0 0 0; font-family: 'Share Tech Mono', monospace; color: #ffffff; text-shadow: 0 4px 10px rgba(0, 0, 0, 0.9); text-align: center; }
@@ -805,6 +805,39 @@
             }
             
             return cleanName.toUpperCase();
+        }
+
+        function formatGateTeamName(fullName) {
+            if (!fullName) return "";
+            const abbreviations = {
+                'ACCEDEMY': 'ACC.',
+                'ACADEMY': 'ACC.',
+                'BASKET': 'BK.',
+                'BASKETBALL': 'BK.',
+                'PALLACANESTRO': 'PALL.',
+                'POLISPORTIVA': 'POL.',
+                'SPORTIVA': 'SPORT.',
+                'ASSOCIAZIONE': 'ASS.',
+                'SOCIETA': 'SOC.',
+                'SOCIETÀ': 'SOC.',
+                'CITTÀ': 'CITTA',
+                'SAN': 'S.',
+                'SANTA': 'S.'
+            };
+
+            const words = fullName.trim().toUpperCase().split(/\s+/);
+            const shortenedWords = words.map((word, idx) => {
+                const cleanKey = word.replace(/\./g, '');
+                if (abbreviations[cleanKey]) {
+                    return abbreviations[cleanKey];
+                }
+                if (words.length >= 3 && idx < words.length - 1 && word.length > 7) {
+                    return word.substring(0, 4) + '.';
+                }
+                return word;
+            });
+
+            return shortenedWords.join(' ');
         }
 
         function startAdRotation() {
@@ -1128,16 +1161,18 @@
         function toggleGate(id, result = false) {
             const gate = document.getElementById(id);
             const lh = document.getElementById('lh').src, lg = document.getElementById('lg').src;
+            const homeGateName = formatGateTeamName(currentHomeFull);
+            const guestGateName = formatGateTeamName(currentGuestFull);
             
             if (id === 'gate-start') {
                 document.getElementById('st-lh').src = lh; document.getElementById('st-lg').src = lg;
-                document.getElementById('st-nh').innerText = currentHomeFull; 
-                document.getElementById('st-ng').innerText = currentGuestFull;
+                document.getElementById('st-nh').innerText = homeGateName; 
+                document.getElementById('st-ng').innerText = guestGateName;
             }
             if (result) {
                 document.getElementById('en-lh').src = lh; document.getElementById('en-lg').src = lg;
-                document.getElementById('en-nh').innerText = currentHomeFull; 
-                document.getElementById('en-ng').innerText = currentGuestFull;
+                document.getElementById('en-nh').innerText = homeGateName; 
+                document.getElementById('en-ng').innerText = guestGateName;
                 document.getElementById('en-sh').innerText = sH; document.getElementById('en-sg').innerText = sG;
             }
             gate.classList.toggle('active');
@@ -1146,8 +1181,8 @@
         function showTransition() {
             document.getElementById('sw-lh').src = document.getElementById('lh').src;
             document.getElementById('sw-lg').src = document.getElementById('lg').src;
-            document.getElementById('sw-nh').innerText = currentHomeFull;
-            document.getElementById('sw-ng').innerText = currentGuestFull;
+            document.getElementById('sw-nh').innerText = formatGateTeamName(currentHomeFull);
+            document.getElementById('sw-ng').innerText = formatGateTeamName(currentGuestFull);
             document.getElementById('sw-text').innerText = pFull[pIdx];
             const sw = document.getElementById('overlay-switch'); 
             sw.classList.add('active'); 
