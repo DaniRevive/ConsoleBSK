@@ -7,6 +7,17 @@ An interactive real-time overlay console web application ready for deployment on
 - Live log stream simulator
 - Tailored for GitHub Pages hosting
 
+-Agrafica (per AICS)
+-Ngrafica (con FOTO DR)
+-Wgrafica(senza foto DR)
+-Rconsole e Wconsole  simili usare però Rconsole
+
+
+
+
+
+
+
 ## 🛠️ Quick Setup
 1. Clone repository:
    ```bash
