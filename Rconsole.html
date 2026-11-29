@@ -546,15 +546,46 @@
             sendCmd(`${type === 'h' ? 'nh' : 'ng'}|` + val);
         }
 
+        async function fetchFreshRosterFile(filename) {
+            const url = `${filename}?t=${Date.now()}`;
+            const res = await fetch(url, {
+                cache: 'no-store',
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0'
+                }
+            });
+            if (!res.ok) return null;
+            return await res.json();
+        }
+
         async function loadDefaultRosterFiles() {
+            let loadedAny = false;
             try {
-                const resHome = await fetch('roster_casa.json');
-                if (resHome.ok) { parseAndApplyRoster('home', await resHome.json()); renderPlayerButtons('home'); }
-                const resGuest = await fetch('roster_ospiti.json');
-                if (resGuest.ok) { parseAndApplyRoster('guest', await resGuest.json()); renderPlayerButtons('guest'); }
-                syncRostersToOverlay(false);
+                const homeJson = await fetchFreshRosterFile('roster_casa.json');
+                if (homeJson) {
+                    parseAndApplyRoster('home', homeJson);
+                    loadedAny = true;
+                }
             } catch (err) {
-                renderPlayerButtons('home'); renderPlayerButtons('guest');
+                rosterData.home = [];
+            }
+
+            try {
+                const guestJson = await fetchFreshRosterFile('roster_ospiti.json');
+                if (guestJson) {
+                    parseAndApplyRoster('guest', guestJson);
+                    loadedAny = true;
+                }
+            } catch (err) {
+                rosterData.guest = [];
+            }
+
+            renderPlayerButtons('home');
+            renderPlayerButtons('guest');
+            if (loadedAny) {
+                syncRostersToOverlay(false);
             }
         }
 
@@ -563,7 +594,7 @@
                 rosterData[team] = data.map((p, idx) => ({
                     num: p.num !== undefined ? p.num : idx + 1,
                     name: p.name !== undefined ? p.name : `Giocatore ${idx+1}`,
-                    pts: p.pts !== undefined ? p.pts : 0, 
+                    pts: p.pts !== undefined ? p.pts : 0,
                     fl: p.fl !== undefined ? p.fl : 0
                 }));
             }
@@ -669,7 +700,7 @@
             if (showAlert) alert("Roster sincronizzati!");
         }
 
-        window.onload = loadDefaultRosterFiles;
+        loadDefaultRosterFiles();
     </script>
 </body>
 </html>
