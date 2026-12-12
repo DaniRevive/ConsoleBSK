@@ -519,30 +519,30 @@
         </button>
     </nav>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    <script>
+        const CHANNEL_NAME = 'basket_pro_channel';
+        const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
+        const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAxsQHMSVBxtx69bEsvheEDt7sylRxfEQ",
-            authDomain: "basket-30626.firebaseapp.com",
-            databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "basket-30626",
-            storageBucket: "basket-30626.firebasestorage.app",
-            messagingSenderId: "1060504671681",
-            appId: "1:1060504671681:web:66e026850afc70704d8b40"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
+        const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
         let scoreboardVisible = true;
         let timeVisible = true;
         let rosterData = { home: [], guest: [] };
         let selectedPlayer = { home: null, guest: null };
         let activeRosterTeam = 'home';
-        let playerCardTimer = null;
-        let cmdCounter = 0;
+        let cmdSeq = Number(sessionStorage.getItem('basket_cmd_seq') || '0');
+
+        function publishMessage(payload, storageKey) {
+            if (channel) {
+                channel.postMessage(payload);
+            }
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(payload));
+            } catch (e) {
+                console.warn('Impossibile scrivere su localStorage:', e);
+            }
+        }
 
         window.switchTab = function(tabId, btnEl) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -590,21 +590,20 @@
         }, true);
 
         window.sendCmd = function(cmd) {
-            cmdCounter += 1;
-            set(ref(db, 'stream_control'), {
+            const now = Date.now();
+            cmdSeq = Math.max(cmdSeq + 1, now);
+            sessionStorage.setItem('basket_cmd_seq', String(cmdSeq));
+            publishMessage({
+                type: 'cmd',
                 cmd: cmd,
-                t: Date.now(),
-                uid: `${Date.now()}_${cmdCounter}`
-            });
+                seq: cmdSeq,
+                t: now,
+                uid: `${now}_${cmdSeq}`
+            }, CMD_STORAGE_KEY);
         }
 
-        function triggerPlayerThreeCard(team, player, autoHideMs = 5000, delayMs = 220) {
-            if (playerCardTimer) {
-                clearTimeout(playerCardTimer);
-                playerCardTimer = null;
-            }
-
-            const teamName = document.getElementById(`input-team-${team === 'home' ? 'h' : 'g'}`).value || (team === 'home' ? 'CASA' : 'OSPITI');
+        function sendThreePointerWithPlayer(team, teamCode, player, autoHideMs = 5000) {
+            const teamName = document.getElementById(`input-team-${teamCode}`).value || (team === 'home' ? 'CASA' : 'OSPITI');
             const payload = JSON.stringify({
                 num: player.num,
                 name: player.name,
@@ -612,22 +611,9 @@
                 teamName: teamName.toUpperCase(),
                 pts: player.pts,
                 fl: player.fl,
-                autoHideMs: autoHideMs,
-                sentAt: Date.now()
+                autoHideMs: autoHideMs
             });
-
-            const pushCard = () => {
-                sendCmd(`show_player_card|${payload}`);
-            };
-
-            if (delayMs > 0) {
-                playerCardTimer = setTimeout(() => {
-                    playerCardTimer = null;
-                    pushCard();
-                }, delayMs);
-            } else {
-                pushCard();
-            }
+            sendCmd(`${teamCode}3_player|${payload}`);
         }
 
         window.updateTeamName = function(type) {
@@ -733,13 +719,13 @@
         function renderRosterListIntoContainer(containerId, team) {
             const container = document.getElementById(containerId);
             if (!container) return;
-            container.innerHTML = '';
 
             if (!rosterData[team] || rosterData[team].length === 0) {
                 container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>`;
                 return;
             }
 
+            const fragment = document.createDocumentFragment();
             rosterData[team].forEach((player, index) => {
                 const isSelected = selectedPlayer[team] === index;
                 const card = document.createElement('button');
@@ -750,8 +736,10 @@
                     <span class="player-card-name-display">${player.name || '---'}</span>
                 `;
                 card.onclick = () => toggleSelectPlayer(team, index);
-                container.appendChild(card);
+                fragment.appendChild(card);
             });
+            container.innerHTML = '';
+            container.appendChild(fragment);
         }
 
         function renderAllRosters() {
@@ -769,9 +757,10 @@
             if (stat === 'pts') {
                 if (val > 0) {
                     player.pts += val;
-                    sendCmd(`${teamCode}${val}`);
                     if (val === 3) {
-                        triggerPlayerThreeCard(team, player, 5000, 220);
+                        sendThreePointerWithPlayer(team, teamCode, player, 5000);
+                    } else {
+                        sendCmd(`${teamCode}${val}`);
                     }
                 } else {
                     player.pts = Math.max(0, player.pts + val);
@@ -835,7 +824,12 @@
         }
 
         window.syncRostersToOverlay = function(showAlert = true) {
-            set(ref(db, 'stream_rosters'), { cmd: 'sync_rosters', rosters: rosterData, t: Date.now() });
+            publishMessage({
+                type: 'rosters',
+                cmd: 'sync_rosters',
+                rosters: rosterData,
+                t: Date.now()
+            }, ROSTER_STORAGE_KEY);
             if (showAlert) alert("Roster sincronizzati!");
         }
 

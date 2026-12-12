@@ -721,29 +721,25 @@
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    <script>
+        const CHANNEL_NAME = 'basket_pro_channel';
+        const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
+        const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyAxsQHMSVBxtx69bEsvheEDt7sylRxfEQ",
-            authDomain: "basket-30626.firebaseapp.com",
-            databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "basket-30626",
-            storageBucket: "basket-30626.firebasestorage.app",
-            messagingSenderId: "1060504671681",
-            appId: "1:1060504671681:web:66e026850afc70704d8b40"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
+        const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
         let lastProcessedUid = null;
         let lastProcessedTs = 0;
 
-        onValue(ref(db, 'stream_control'), (snapshot) => {
-            const data = snapshot.val();
-            if (!data || !data.cmd) return;
+        function processIncomingPayload(data) {
+            if (!data) return;
+
+            if (data.type === 'rosters' && data.rosters) {
+                renderRostersTV(data.rosters);
+                return;
+            }
+
+            if (!data.cmd) return;
             if (data.uid && data.uid === lastProcessedUid) return;
             if (!data.uid && data.t && data.t <= lastProcessedTs) return;
 
@@ -751,14 +747,47 @@
             if (data.t) lastProcessedTs = Math.max(lastProcessedTs, data.t);
 
             handleCommand(data.cmd);
-        });
+        }
 
-        onValue(ref(db, 'stream_rosters'), (snapshot) => {
-            const data = snapshot.val();
-            if (data && data.rosters) {
-                renderRostersTV(data.rosters);
+        if (channel) {
+            channel.onmessage = (event) => {
+                processIncomingPayload(event.data);
+            };
+        }
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === CMD_STORAGE_KEY && event.newValue) {
+                try {
+                    processIncomingPayload(JSON.parse(event.newValue));
+                } catch (e) {
+                    console.error('Errore parsing comando da storage:', e);
+                }
+            }
+            if (event.key === ROSTER_STORAGE_KEY && event.newValue) {
+                try {
+                    const parsed = JSON.parse(event.newValue);
+                    if (parsed && parsed.rosters) {
+                        renderRostersTV(parsed.rosters);
+                    }
+                } catch (e) {
+                    console.error('Errore parsing rosters da storage:', e);
+                }
             }
         });
+
+        function loadInitialStoredState() {
+            try {
+                const savedRosters = localStorage.getItem(ROSTER_STORAGE_KEY);
+                if (savedRosters) {
+                    const parsed = JSON.parse(savedRosters);
+                    if (parsed && parsed.rosters) {
+                        renderRostersTV(parsed.rosters);
+                    }
+                }
+            } catch (e) {
+                console.warn('Nessun roster salvato in localStorage:', e);
+            }
+        }
 
         const logoPath = 'loghi/'; 
         const fotoPath = 'foto/';
@@ -793,51 +822,18 @@
             }
         }
 
+        function replaceBasketWithBk(text) {
+            return text.replace(/\bBASKET(?:BALL)?\b/gi, 'BK');
+        }
+
         function formatTeamName(fullName) {
             if (!fullName) return "";
-            let cleanName = fullName.trim();
-            let words = cleanName.split(/\s+/);
-            
-            if (words.length >= 2) {
-                let firstLetterWord1 = words[0].substring(0, 1).toUpperCase();
-                let restOfWord2 = words.slice(1).join(" ").toUpperCase();
-                return `${firstLetterWord1}. ${restOfWord2}`;
-            }
-            
-            return cleanName.toUpperCase();
+            return replaceBasketWithBk(fullName.trim()).toUpperCase();
         }
 
         function formatGateTeamName(fullName) {
             if (!fullName) return "";
-            const abbreviations = {
-                'ACCEDEMY': 'ACC.',
-                'ACADEMY': 'ACC.',
-                'BASKET': 'BK.',
-                'BASKETBALL': 'BK.',
-                'PALLACANESTRO': 'PALL.',
-                'POLISPORTIVA': 'POL.',
-                'SPORTIVA': 'SPORT.',
-                'ASSOCIAZIONE': 'ASS.',
-                'SOCIETA': 'SOC.',
-                'SOCIETÀ': 'SOC.',
-                'CITTÀ': 'CITTA',
-                'SAN': 'S.',
-                'SANTA': 'S.'
-            };
-
-            const words = fullName.trim().toUpperCase().split(/\s+/);
-            const shortenedWords = words.map((word, idx) => {
-                const cleanKey = word.replace(/\./g, '');
-                if (abbreviations[cleanKey]) {
-                    return abbreviations[cleanKey];
-                }
-                if (words.length >= 3 && idx < words.length - 1 && word.length > 7) {
-                    return word.substring(0, 4) + '.';
-                }
-                return word;
-            });
-
-            return shortenedWords.join(' ');
+            return replaceBasketWithBk(fullName.trim()).toUpperCase();
         }
 
         function startAdRotation() {
@@ -1141,7 +1137,7 @@
             ['home', 'guest'].forEach(team => {
                 const container = document.getElementById(`roster-list-${team}`);
                 container.innerHTML = '';
-                rostersData[team].slice(0, 15).forEach(p => {
+                (rostersData[team] || []).slice(0, 15).forEach(p => {
                     if(!p.name || !p.name.trim()) return;
                     const div = document.createElement('div');
                     const hasStats = p.pts > 0 || p.fl > 0;
@@ -1229,6 +1225,7 @@
             if (running && time > 0) { time--; updateUI(); }
         }, 1000);
 
+        loadInitialStoredState();
         updateUI();
     </script>
 </body>
