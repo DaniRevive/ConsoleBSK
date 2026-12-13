@@ -1205,7 +1205,7 @@
             const bonusHome = document.getElementById('bonus-lbl-home');
             const bonusGuest = document.getElementById('bonus-lbl-guest');
             
-            if (fH >= 5) {
+            if (fH >= 4) {
                 bonusHome.classList.add('active');
                 if (!lastBonusStateH) { 
                     bonusHome.classList.remove('bonus-flashing'); 
@@ -1218,7 +1218,7 @@
                 lastBonusStateH = false; 
             }
 
-            fG >= 5 ? bonusGuest.classList.add('active') : bonusGuest.classList.remove('active');
+            fG >= 4 ? bonusGuest.classList.add('active') : bonusGuest.classList.remove('active');
         }
 
         setInterval(() => {

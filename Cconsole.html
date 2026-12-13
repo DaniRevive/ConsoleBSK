@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Console Basket PRO - Button Roster</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg-main: #090d16;
+            --bg-card: #111827;
+            --bg-elevated: #1e293b;
+            --border-color: #263245;
+            --accent-home: #6366f1;
+            --accent-guest: #d946ef;
+            --accent-gold: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0 0 85px 0;
+            background-color: var(--bg-main);
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text-main);
+            user-select: none;
+        }
+
+        .sticky-top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(17, 24, 39, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        }
+
+        .top-timer-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-master-timer {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 900;
+            padding: 12px 6px;
+            border-radius: 10px;
+            border: none;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-master-timer:active { transform: scale(0.96); }
+
+        .btn-top-sub {
+            background: var(--bg-elevated);
+            color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 11px;
+            padding: 8px 4px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-top-sub.gold { background: var(--accent-gold); color: #000; border: none; }
+        .btn-top-sub:active { transform: scale(0.96); }
+
+        .tab-content {
+            display: none;
+            padding: 12px;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .tab-content.active { display: flex; }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .selected-banner {
+            font-size: 10px;
+            font-weight: 900;
+            background: #030712;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-green);
+            color: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-clear-sel {
+            background: #1e293b;
+            color: #f87171;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 9px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .btn-clear-sel:active { transform: scale(0.94); }
+
+        .dual-teams-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .team-column {
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 3px solid var(--border-color);
+        }
+        .team-column.home { border-top-color: var(--accent-home); }
+        .team-column.guest { border-top-color: var(--accent-guest); }
+
+        .team-col-header {
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            word-break: break-word;
+            line-height: 1.2;
+        }
+
+        .btn-compact {
+            background: #090d16;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 10px 4px;
+            border-radius: 8px;
+            font-weight: 900;
+            font-size: 11px;
+            cursor: pointer;
+            text-transform: uppercase;
+            text-align: center;
+        }
+        .btn-compact:active { transform: scale(0.95); filter: brightness(1.2); }
+        .btn-compact.home-bg { background: var(--accent-home); }
+        .btn-compact.guest-bg { background: var(--accent-guest); }
+        .btn-compact.danger-bg { background: var(--accent-red); color: #fff; }
+
+        .grid-compact-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .grid-compact-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+
+        .btn {
+            background: var(--bg-elevated);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px 10px;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-danger { background: var(--accent-red); }
+        .btn-warning { background: var(--accent-gold); color: #030712; }
+        .btn-blue { background: var(--accent-blue); }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+        .team-switch-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-team-switch {
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 8px;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-team-switch.active.home {
+            background: var(--accent-home);
+            color: #fff;
+            border-color: var(--accent-home);
+        }
+        .btn-team-switch.active.guest {
+            background: var(--accent-guest);
+            color: #fff;
+            border-color: var(--accent-guest);
+        }
+
+        .dual-rosters-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        @media (max-width: 600px) {
+            .dual-rosters-grid { grid-template-columns: 1fr; }
+        }
+
+        .roster-sub-column {
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border-top: 3px solid var(--border-color);
+        }
+        .roster-sub-column.home { border-top-color: var(--accent-home); }
+        .roster-sub-column.guest { border-top-color: var(--accent-guest); }
+
+        .player-buttons-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .player-btn-card {
+            background: #090d16;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 9px 10px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+        }
+        .player-btn-card:active { transform: scale(0.98); }
+        .player-btn-card.active-selected {
+            background: #064e3b;
+            border-color: var(--accent-green);
+        }
+
+        .player-num-badge {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            color: var(--accent-gold);
+            flex-shrink: 0;
+        }
+
+        .player-card-name-display {
+            font-size: 11px;
+            font-weight: 800;
+            color: #fff;
+            word-break: break-word;
+            line-height: 1.2;
+        }
+
+        .team-input-group { display: flex; gap: 6px; }
+        .team-input-group input { flex: 1; background: #030712; border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 13px; outline: none; }
+        .btn-apply-team { background: var(--accent-gold); color: #030712; border: none; padding: 0 14px; border-radius: 8px; font-weight: 900; font-size: 11px; text-transform: uppercase; cursor: pointer; }
+        .color-selector-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        .btn-color { border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 10px 2px; font-size: 9px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: rgba(17, 24, 39, 0.98); backdrop-filter: blur(12px); border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(3, 1fr); z-index: 200;
+        }
+        .nav-item { background: transparent; border: none; color: var(--text-muted); font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+        .nav-item.active { color: var(--accent-gold); border-top: 3px solid var(--accent-gold); background: rgba(245, 158, 11, 0.08); }
+        .upload-box { background: #030712; border: 1px dashed var(--border-color); padding: 8px; border-radius: 8px; font-size: 10px; }
+        .upload-box input { margin-top: 2px; width: 100%; color: var(--text-muted); font-size: 9px; }
+    </style>
+</head>
+<body>
+
+    <div class="sticky-top-bar">
+        <div class="top-timer-row">
+            <button class="btn-master-timer" onclick="sendCmd('toggle')">⏯ AVVIA / STOP</button>
+            <button class="btn-top-sub gold" onclick="sendCmd('period')">QUARTO +1</button>
+            <button class="btn-top-sub" onclick="sendCmd('reset_time')">RESET 10M</button>
+        </div>
+    </div>
+
+    <div id="tab-match" class="tab-content active">
+        <div class="card">
+            <div class="card-title"><span>Gestione Punti & Falli In Diretta</span></div>
+            <div class="dual-teams-container">
+                <div class="team-column home">
+                    <div class="team-col-header" id="lbl-title-h" style="color:var(--accent-home);">CASA</div>
+                    <div class="selected-banner" id="banner-sel-h"><span>Attivo:</span> <strong>Nessuno</strong></div>
+                    <div class="grid-compact-3">
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 1)">+1</button>
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 2)">+2</button>
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 3)">+3</button>
+                    </div>
+                    <div class="grid-compact-2">
+                        <button class="btn-compact home-bg" onclick="applyUniversalAction('h', 'foul')">+ Fallo</button>
+                        <button class="btn-compact danger-bg" onclick="applyUniversalAction('h', 'foul-sub')">- Fallo</button>
+                    </div>
+                    <button class="btn-compact" onclick="applyUniversalAction('h', -1)">Rimuovi Punto (-1)</button>
+                </div>
+
+                <div class="team-column guest">
+                    <div class="team-col-header" id="lbl-title-g" style="color:var(--accent-guest);">OSPITI</div>
+                    <div class="selected-banner" id="banner-sel-g"><span>Attivo:</span> <strong>Nessuno</strong></div>
+                    <div class="grid-compact-3">
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 1)">+1</button>
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 2)">+2</button>
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 3)">+3</button>
+                    </div>
+                    <div class="grid-compact-2">
+                        <button class="btn-compact guest-bg" onclick="applyUniversalAction('g', 'foul')">+ Fallo</button>
+                        <button class="btn-compact danger-bg" onclick="applyUniversalAction('g', 'foul-sub')">- Fallo</button>
+                    </div>
+                    <button class="btn-compact" onclick="applyUniversalAction('g', -1)">Rimuovi Punto (-1)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>Roster Squadra</span>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-apply-team" style="padding:4px 8px;" onclick="syncRostersToOverlay(true)">↻ SYNC</button>
+                    <button class="btn-apply-team" style="padding:4px 8px;" onclick="sendCmd('toggle_roster_graphic')">📺 TV</button>
+                </div>
+            </div>
+
+            <div class="team-switch-bar">
+                <button id="switch-btn-home" class="btn-team-switch active home" onclick="switchActiveRosterTeam('home')">
+                    🏠 <span id="switch-lbl-h">CASA</span>
+                </button>
+                <button id="switch-btn-guest" class="btn-team-switch guest" onclick="switchActiveRosterTeam('guest')">
+                    ✈️ <span id="switch-lbl-g">OSPITI</span>
+                </button>
+            </div>
+
+            <div id="match-roster-panel-home" class="roster-sub-column home">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:10px; font-weight:900; color:var(--accent-home); word-break:break-word;" id="match-roster-lbl-h">CASA</span>
+                    <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('home')">Reset</button>
+                </div>
+                <div id="match-player-buttons-home" class="player-buttons-grid">
+                    <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
+                </div>
+            </div>
+
+            <div id="match-roster-panel-guest" class="roster-sub-column guest" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-size:10px; font-weight:900; color:var(--accent-guest); word-break:break-word;" id="match-roster-lbl-g">OSPITI</span>
+                    <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('guest')">Reset</button>
+                </div>
+                <div id="match-player-buttons-guest" class="player-buttons-grid">
+                    <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Controlli Rapidi Tabellone</div>
+            <div class="grid-2">
+                <button class="btn btn-warning" style="font-size:11px;" onclick="toggleScoreboardVisibility()">MOSTRA/NASCONDI BUG</button>
+                <button class="btn btn-blue" style="font-size:11px;" onclick="toggleTimeVisibility()">MOSTRA/NASCONDI TEMPO</button>
+            </div>
+            <button class="btn btn-danger" onclick="sendCmd('rf')">AZZERA FALLI ENTRAMBE LE SQUADRE</button>
+        </div>
+    </div>
+
+    <div id="tab-roster" class="tab-content">
+        <div class="card">
+            <div class="card-title">
+                <span>Gestione File JSON & Roster</span>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-apply-team" style="padding:4px 8px;" onclick="syncRostersToOverlay(true)">↻ SYNC</button>
+                    <button class="btn-apply-team" style="padding:4px 8px;" onclick="sendCmd('toggle_roster_graphic')">📺 TV</button>
+                </div>
+            </div>
+
+            <div class="dual-rosters-grid">
+                <div class="roster-sub-column home">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:10px; font-weight:900; color:var(--accent-home); word-break:break-word;" id="roster-lbl-h">CASA</span>
+                        <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('home')">Reset</button>
+                    </div>
+                    <div id="player-buttons-grid-home" class="player-buttons-grid">
+                        <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
+                    </div>
+                    <div class="upload-box" style="margin-top:6px;">
+                        <strong>JSON Casa:</strong>
+                        <input type="file" accept=".json" onchange="importRosterJSON('home', event)">
+                    </div>
+                </div>
+
+                <div class="roster-sub-column guest">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:10px; font-weight:900; color:var(--accent-guest); word-break:break-word;" id="roster-lbl-g">OSPITI</span>
+                        <button style="font-size:9px; background:none; border:none; color:var(--text-muted); cursor:pointer;" onclick="resetRosterStats('guest')">Reset</button>
+                    </div>
+                    <div id="player-buttons-grid-guest" class="player-buttons-grid">
+                        <div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>
+                    </div>
+                    <div class="upload-box" style="margin-top:6px;">
+                        <strong>JSON Ospiti:</strong>
+                        <input type="file" accept=".json" onchange="importRosterJSON('guest', event)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-tv" class="tab-content">
+        <div class="card">
+            <div class="card-title">Schermate TV a Tutto Schermo</div>
+            <div class="grid-2">
+                <button class="btn" style="font-size:11px;" onclick="sendCmd('show_waiting')">⏳ IN ATTESA</button>
+                <button class="btn" style="font-size:11px;" onclick="sendCmd('show_coming_back')">⏸ INTERVALLO (10M)</button>
+                <button class="btn" style="font-size:11px;" onclick="sendCmd('show_start')">🏀 INIZIO</button>
+                <button class="btn" style="font-size:11px;" onclick="sendCmd('show_end')">🏁 FINALE</button>
+            </div>
+            <button class="btn btn-danger" style="font-size:11px;" onclick="sendCmd('hide_player_card')">✕ CHIUDI FOTO GIOCATORE</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Sponsor & Pubblicità</div>
+            <button class="btn btn-warning" style="font-size:11px;" onclick="sendCmd('toggle_ads_rotation')">▶ AVVIA / FERMA SPONSOR</button>
+            <button class="btn btn-danger" style="font-size:11px;" onclick="sendCmd('hide_ad')">✕ NASCONDI SPONSOR</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Nomi e Colori Squadre</div>
+            <div class="team-input-group">
+                <input type="text" id="input-team-h" value="CASA" placeholder="Nome Casa">
+                <button class="btn-apply-team" onclick="updateTeamName('h')">Imposta</button>
+            </div>
+            <div class="color-selector-row">
+                <button class="btn-color" style="background:#ffffff; color:#000;" onclick="sendCmd('set_home_color|bianco')">Bianco</button>
+                <button class="btn-color" style="background:#10b981; color:#000;" onclick="sendCmd('set_home_color|verde')">Verde</button>
+                <button class="btn-color" style="background:#ff2a5f; color:#fff;" onclick="sendCmd('set_home_color|rosso')">Rosso</button>
+                <button class="btn-color" style="background:#00f0ff; color:#000;" onclick="sendCmd('set_home_color|blu')">Blu</button>
+                <button class="btn-color" style="background:#fbbf24; color:#000;" onclick="sendCmd('set_home_color|oro')">Oro</button>
+            </div>
+
+            <div class="team-input-group" style="margin-top:6px;">
+                <input type="text" id="input-team-g" value="OSPITI" placeholder="Nome Ospiti">
+                <button class="btn-apply-team" onclick="updateTeamName('g')">Imposta</button>
+            </div>
+            <div class="color-selector-row">
+                <button class="btn-color" style="background:#ffffff; color:#000;" onclick="sendCmd('set_guest_color|bianco')">Bianco</button>
+                <button class="btn-color" style="background:#10b981; color:#000;" onclick="sendCmd('set_guest_color|verde')">Verde</button>
+                <button class="btn-color" style="background:#ff2a5f; color:#fff;" onclick="sendCmd('set_guest_color|rosso')">Rosso</button>
+                <button class="btn-color" style="background:#00f0ff; color:#000;" onclick="sendCmd('set_guest_color|blu')">Blu</button>
+                <button class="btn-color" style="background:#fbbf24; color:#000;" onclick="sendCmd('set_guest_color|oro')">Oro</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Posizione Scorebug</div>
+            <div class="grid-3" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                <button class="btn" style="font-size:10px; padding:8px 2px;" onclick="sendCmd('set_position|pos-top-left')">SX Alto</button>
+                <button class="btn" style="font-size:10px; padding:8px 2px;" onclick="sendCmd('set_position|pos-top-center')">Centro Alto</button>
+                <button class="btn" style="font-size:10px; padding:8px 2px;" onclick="sendCmd('set_position|pos-top-right')">DX Alto</button>
+                <button class="btn" style="font-size:10px; padding:8px 2px;" onclick="sendCmd('set_position|pos-bottom-left')">SX Basso</button>
+                <button class="btn" style="font-size:10px; padding:8px 2px;" onclick="sendCmd('set_position|pos-bottom-center')">Centro Basso</button>
+                <button class="btn" style="font-size:10px; padding:8px 2px;" onclick="sendCmd('set_position|pos-bottom-right')">DX Basso</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('tab-match', this)">
+            <span>🏀 Partita</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('tab-roster', this)">
+            <span>👥 Roster</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('tab-tv', this)">
+            <span>📺 Regia TV</span>
+        </button>
+    </nav>
+
+    <script>
+        const CHANNEL_NAME = 'basket_pro_channel';
+        const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
+        const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
+
+        const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+        let scoreboardVisible = true;
+        let timeVisible = true;
+        let rosterData = { home: [], guest: [] };
+        let selectedPlayer = { home: null, guest: null };
+        let activeRosterTeam = 'home';
+        let cmdSeq = Number(sessionStorage.getItem('basket_cmd_seq') || '0');
+        let rosterSeq = 0;
+
+        function publishMessage(payload, storageKey) {
+            if (channel) {
+                channel.postMessage(payload);
+            }
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(payload));
+            } catch (e) {
+                console.warn('Impossibile scrivere su localStorage:', e);
+            }
+        }
+
+        window.switchTab = function(tabId, btnEl) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btnEl.classList.add('active');
+        }
+
+        window.switchActiveRosterTeam = function(team) {
+            activeRosterTeam = team;
+            const homeBtn = document.getElementById('switch-btn-home');
+            const guestBtn = document.getElementById('switch-btn-guest');
+            const homePanel = document.getElementById('match-roster-panel-home');
+            const guestPanel = document.getElementById('match-roster-panel-guest');
+
+            if (team === 'home') {
+                homeBtn.classList.add('active');
+                guestBtn.classList.remove('active');
+                homePanel.style.display = 'flex';
+                guestPanel.style.display = 'none';
+            } else {
+                guestBtn.classList.add('active');
+                homeBtn.classList.remove('active');
+                guestPanel.style.display = 'flex';
+                homePanel.style.display = 'none';
+            }
+        }
+
+        window.toggleScoreboardVisibility = function() {
+            scoreboardVisible = !scoreboardVisible;
+            sendCmd(scoreboardVisible ? 'show_score|on' : 'show_score|off');
+        }
+
+        window.toggleTimeVisibility = function() {
+            timeVisible = !timeVisible;
+            sendCmd(timeVisible ? 'show_time|on' : 'show_time|off');
+        }
+
+        window.addEventListener('keydown', function(e) {
+            const activeElement = document.activeElement;
+            if ((e.key === '<' || e.key === '>' || e.key === '+' || e.key === '=') && activeElement && activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                sendCmd('toggle');
+            }
+        }, true);
+
+        window.sendCmd = function(cmd) {
+            const now = Date.now();
+            cmdSeq = Math.max(cmdSeq + 1, now);
+            sessionStorage.setItem('basket_cmd_seq', String(cmdSeq));
+            publishMessage({
+                type: 'cmd',
+                cmd: cmd,
+                seq: cmdSeq,
+                t: now,
+                uid: `${now}_${cmdSeq}`
+            }, CMD_STORAGE_KEY);
+        }
+
+        function getTeamName(teamCode) {
+            const fallback = teamCode === 'h' ? 'CASA' : 'OSPITI';
+            const input = document.getElementById(`input-team-${teamCode}`);
+            return String(input?.value || '').trim() || fallback;
+        }
+
+        function sendThreePointerWithPlayer(team, teamCode, player, autoHideMs = 5000) {
+            const payload = JSON.stringify({
+                num: player.num,
+                name: player.name,
+                team: team,
+                teamName: getTeamName(teamCode).toUpperCase(),
+                pts: player.pts,
+                fl: player.fl,
+                autoHideMs: autoHideMs
+            });
+            sendCmd(`${teamCode}3_player|${payload}`);
+        }
+
+        window.updateTeamName = function(type) {
+            if (type !== 'h' && type !== 'g') return;
+            const input = document.getElementById(`input-team-${type}`);
+            const val = String(input?.value || '').trim();
+            const fallback = type === 'h' ? 'CASA' : 'OSPITI';
+            const safeName = val || fallback;
+            const upper = safeName.toUpperCase();
+            input.value = safeName;
+            document.getElementById(`lbl-title-${type}`).textContent = upper;
+            const suffix = type === 'h' ? 'h' : 'g';
+            [`roster-lbl-${suffix}`, `match-roster-lbl-${suffix}`, `switch-lbl-${suffix}`].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = upper;
+            });
+            sendCmd(`${type === 'h' ? 'nh' : 'ng'}|${safeName}`);
+        }
+
+        async function fetchFreshRosterFile(filename) {
+            const url = `${filename}?t=${Date.now()}`;
+            const res = await fetch(url, {
+                cache: 'no-store',
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0'
+                }
+            });
+            if (!res.ok) return null;
+            return await res.json();
+        }
+
+        async function loadDefaultRosterFiles() {
+            const results = await Promise.allSettled([
+                fetchFreshRosterFile('roster_casa.json'),
+                fetchFreshRosterFile('roster_ospiti.json')
+            ]);
+            let loadedAny = false;
+
+            if (results[0].status === 'fulfilled' && Array.isArray(results[0].value)) {
+                parseAndApplyRoster('home', results[0].value);
+                loadedAny = true;
+            } else if (results[0].status === 'rejected') {
+                console.warn('Impossibile caricare roster Casa:', results[0].reason);
+            }
+
+            if (results[1].status === 'fulfilled' && Array.isArray(results[1].value)) {
+                parseAndApplyRoster('guest', results[1].value);
+                loadedAny = true;
+            } else if (results[1].status === 'rejected') {
+                console.warn('Impossibile caricare roster Ospiti:', results[1].reason);
+            }
+
+            selectedPlayer.home = null;
+            selectedPlayer.guest = null;
+            updateSelectedBanners();
+            renderAllRosters();
+            if (loadedAny) syncRostersToOverlay(false);
+        }
+
+        function parseAndApplyRoster(team, data) {
+            if (!['home', 'guest'].includes(team) || !Array.isArray(data)) return;
+            rosterData[team] = data.slice(0, 30).map((p, idx) => {
+                const player = p && typeof p === 'object' ? p : {};
+                // Il numero di maglia è testo: così "00" non diventa 0.
+                const rawNum = String(player.num ?? '').trim();
+                const jerseyNum = /^\d{1,3}$/.test(rawNum) ? rawNum : String(idx + 1);
+                const parsedPts = Number(player.pts);
+                const parsedFouls = Number(player.fl);
+                return {
+                    num: jerseyNum,
+                    name: String(player.name ?? `Giocatore ${idx + 1}`).trim().slice(0, 60),
+                    pts: Number.isFinite(parsedPts) ? Math.max(0, parsedPts) : 0,
+                    fl: Number.isFinite(parsedFouls) ? Math.max(0, parsedFouls) : 0
+                };
+            });
+        }
+
+        window.deselectPlayer = function(team) {
+            selectedPlayer[team] = null;
+            updateSelectedBanners();
+            renderAllRosters();
+        }
+
+        window.toggleSelectPlayer = function(team, index) {
+            selectedPlayer[team] = (selectedPlayer[team] === index) ? null : index;
+            updateSelectedBanners();
+            renderAllRosters();
+        }
+
+        function updateSelectedBanners() {
+            ['home', 'guest'].forEach(team => {
+                const teamCode = team === 'home' ? 'h' : 'g';
+                const banner = document.getElementById(`banner-sel-${teamCode}`);
+                if (!banner) return;
+                const idx = selectedPlayer[team];
+                const player = (idx !== null && idx !== undefined) ? rosterData[team][idx] : null;
+                banner.replaceChildren();
+                const label = document.createElement('span');
+                label.textContent = 'Attivo:';
+                banner.appendChild(label);
+                const value = document.createElement('strong');
+                value.style.color = 'var(--accent-green)';
+                value.textContent = player ? `#${player.num} ${player.name}` : 'Nessuno';
+                banner.appendChild(value);
+                if (player) {
+                    const clearButton = document.createElement('button');
+                    clearButton.type = 'button';
+                    clearButton.className = 'btn-clear-sel';
+                    clearButton.textContent = '✕';
+                    clearButton.addEventListener('click', () => deselectPlayer(team));
+                    banner.appendChild(clearButton);
+                }
+            });
+        }
+
+        function renderRosterListIntoContainer(containerId, team) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            if (!rosterData[team] || rosterData[team].length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:10px; font-size:10px;">Nessun roster.</div>`;
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            rosterData[team].forEach((player, index) => {
+                const isSelected = selectedPlayer[team] === index;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `player-btn-card ${isSelected ? 'active-selected' : ''}`;
+                const numberEl = document.createElement('span');
+                numberEl.className = 'player-num-badge';
+                numberEl.textContent = `#${player.num}`;
+                const nameEl = document.createElement('span');
+                nameEl.className = 'player-card-name-display';
+                nameEl.textContent = player.name || '---';
+                card.append(numberEl, nameEl);
+                card.onclick = () => toggleSelectPlayer(team, index);
+                fragment.appendChild(card);
+            });
+            container.innerHTML = '';
+            container.appendChild(fragment);
+        }
+
+        function renderAllRosters() {
+            renderRosterListIntoContainer('match-player-buttons-home', 'home');
+            renderRosterListIntoContainer('match-player-buttons-guest', 'guest');
+            renderRosterListIntoContainer('player-buttons-grid-home', 'home');
+            renderRosterListIntoContainer('player-buttons-grid-guest', 'guest');
+        }
+
+        function applyStatToPlayer(team, index, stat, val) {
+            const teamCode = team === 'home' ? 'h' : 'g';
+            const player = rosterData[team][index];
+            if (!player) return;
+
+            if (stat === 'pts') {
+                if (val > 0) {
+                    player.pts += val;
+                    if (val === 3) {
+                        sendThreePointerWithPlayer(team, teamCode, player, 5000);
+                    } else {
+                        sendCmd(`${teamCode}${val}`);
+                    }
+                } else {
+                    player.pts = Math.max(0, player.pts + val);
+                    sendCmd(`${teamCode}-1`);
+                }
+            } else if (stat === 'fl') {
+                if (val > 0) {
+                    player.fl += val;
+                    sendCmd(`${teamCode}f`);
+                } else {
+                    player.fl = Math.max(0, player.fl + val);
+                    sendCmd(`${teamCode}-f`);
+                }
+            }
+        }
+
+        window.applyUniversalAction = function(teamCode, actionType) {
+            const teamKey = teamCode === 'h' ? 'home' : 'guest';
+            const selIdx = selectedPlayer[teamKey];
+            const hasPlayer = selIdx !== null && selIdx !== undefined && rosterData[teamKey][selIdx];
+
+            if (actionType === 'foul') {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'fl', 1);
+                else sendCmd(`${teamCode}f`);
+            } else if (actionType === 'foul-sub') {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'fl', -1);
+                else sendCmd(`${teamCode}-f`);
+            } else if (actionType === -1) {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'pts', -1);
+                else sendCmd(`${teamCode}-1`);
+            } else {
+                if (hasPlayer) applyStatToPlayer(teamKey, selIdx, 'pts', actionType);
+                else sendCmd(`${teamCode}${actionType}`);
+            }
+
+            syncRostersToOverlay(false);
+        }
+
+        window.resetRosterStats = function(team) {
+            if (confirm(`Azzerare punti e falli del roster ${team.toUpperCase()}?`)) {
+                rosterData[team].forEach(p => { p.pts = 0; p.fl = 0; });
+                syncRostersToOverlay(false);
+            }
+        }
+
+        window.importRosterJSON = function(team, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    parseAndApplyRoster(team, JSON.parse(e.target.result));
+                    selectedPlayer[team] = null;
+                    updateSelectedBanners();
+                    renderAllRosters();
+                    syncRostersToOverlay(false);
+                    alert(`Roster ${team.toUpperCase()} caricato!`);
+                } catch (err) { alert("Errore nel file JSON."); }
+            };
+            reader.readAsText(file);
+        }
+
+        window.syncRostersToOverlay = function(showAlert = true) {
+            const now = Date.now();
+            publishMessage({
+                type: 'rosters',
+                cmd: 'sync_rosters',
+                rosters: rosterData,
+                t: now,
+                uid: `roster_${now}_${++rosterSeq}`
+            }, ROSTER_STORAGE_KEY);
+            if (showAlert) alert("Roster sincronizzati!");
+        }
+
+        loadDefaultRosterFiles();
+    </script>
+</body>
+</html>
