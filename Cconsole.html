@@ -311,8 +311,6 @@
         .upload-box { background: #030712; border: 1px dashed var(--border-color); padding: 8px; border-radius: 8px; font-size: 10px; }
         .upload-box input { margin-top: 2px; width: 100%; color: var(--text-muted); font-size: 9px; }
     </style>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
@@ -521,7 +519,15 @@
         </button>
     </nav>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script>
+        const CHANNEL_NAME = 'basket_pro_channel';
+        const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
+        const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
+
+        // --- Firebase (Realtime Database) ---------------------------------
+        // La apiKey web non e' un segreto: la sicurezza dipende dalle regole del database.
         const firebaseConfig = {
             apiKey: "AIzaSyAxsQHMQSVBxtx69bEsvheEDt7sylRxfEQ",
             authDomain: "basket-30626.firebaseapp.com",
@@ -529,22 +535,22 @@
             projectId: "basket-30626",
             storageBucket: "basket-30626.firebasestorage.app",
             messagingSenderId: "1060504671681",
-            appId: "1:1060504671681:web:66e926859afc79794d8b40",
-            measurementId: "G-7RNDVN6GEM"
+            appId: "1:1060504671681:web:66e926859afc79794d8b40"
         };
+        const FB_PATH_CMD = 'basket/cmd';
+        const FB_PATH_ROSTERS = 'basket/rosters';
+
         let fbDb = null;
         try {
             if (window.firebase) {
                 firebase.initializeApp(firebaseConfig);
                 fbDb = firebase.database();
+            } else {
+                console.warn('SDK Firebase non caricato: la console funziona solo sullo stesso browser.');
             }
         } catch (e) {
             console.warn('Firebase non disponibile:', e);
         }
-
-        const CHANNEL_NAME = 'basket_pro_channel';
-        const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
-        const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
 
         const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
@@ -561,8 +567,8 @@
                 channel.postMessage(payload);
             }
             if (fbDb) {
-                const path = storageKey === ROSTER_STORAGE_KEY ? 'basket/rosters' : 'basket/cmd';
-                fbDb.ref(path).set(payload).catch(err => console.warn('Firebase write fallita:', err));
+                const path = storageKey === ROSTER_STORAGE_KEY ? FB_PATH_ROSTERS : FB_PATH_CMD;
+                fbDb.ref(path).set(payload).catch(err => console.warn('Scrittura Firebase fallita:', err));
             }
             try {
                 localStorage.setItem(storageKey, JSON.stringify(payload));
