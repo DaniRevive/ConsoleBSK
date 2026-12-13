@@ -638,8 +638,6 @@
         }
         .break-countdown-box span { display: inline-block; transform: skewX(12deg); }
     </style>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body class="pos-bottom-center">
 
@@ -803,45 +801,42 @@
     </div>
 
     <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyAxsQHMQSVBxtx69bEsvheEDt7sylRxfEQ",
-            authDomain: "basket-30626.firebaseapp.com",
-            databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "basket-30626",
-            storageBucket: "basket-30626.firebasestorage.app",
-            messagingSenderId: "1060504671681",
-            appId: "1:1060504671681:web:66e926859afc79794d8b40",
-            measurementId: "G-7RNDVN6GEM"
-        };
-
         const CHANNEL_NAME = 'basket_pro_channel';
         const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
         const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
 
         const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
-        let lastProcessedUid = null;
+        // Console e grafica sullo stesso browser ricevono lo stesso messaggio piu' volte
+        // (BroadcastChannel e localStorage): si tiene un elenco degli ultimi uid gia' eseguiti.
+        const processedUids = new Set();
         let lastProcessedTs = 0;
-        let lastProcessedRosterUid = null;
         let lastProcessedRosterTs = 0;
+
+        function rememberUid(uid) {
+            processedUids.add(uid);
+            if (processedUids.size > 200) {
+                processedUids.delete(processedUids.values().next().value);
+            }
+        }
 
         function processIncomingPayload(data) {
             if (!data) return;
 
             if (data.type === 'rosters' && data.rosters) {
-                if (data.uid && data.uid === lastProcessedRosterUid) return;
+                if (data.uid && processedUids.has(data.uid)) return;
                 if (!data.uid && data.t && data.t <= lastProcessedRosterTs) return;
-                if (data.uid) lastProcessedRosterUid = data.uid;
+                if (data.uid) rememberUid(data.uid);
                 if (data.t) lastProcessedRosterTs = Math.max(lastProcessedRosterTs, data.t);
                 renderRostersTV(data.rosters);
                 return;
             }
 
             if (!data.cmd) return;
-            if (data.uid && data.uid === lastProcessedUid) return;
+            if (data.uid && processedUids.has(data.uid)) return;
             if (!data.uid && data.t && data.t <= lastProcessedTs) return;
 
-            if (data.uid) lastProcessedUid = data.uid;
+            if (data.uid) rememberUid(data.uid);
             if (data.t) lastProcessedTs = Math.max(lastProcessedTs, data.t);
 
             handleCommand(data.cmd);
@@ -870,39 +865,6 @@
             }
         });
 
-        // Ricezione comandi da Firebase (console su un altro dispositivo)
-        function startFirebaseListeners() {
-            try {
-                if (!window.firebase) return;
-                firebase.initializeApp(firebaseConfig);
-                const db = firebase.database();
-
-                // Roster: applica anche il valore iniziale (stato corrente)
-                db.ref('basket/rosters').on('value', snap => {
-                    const v = snap.val();
-                    if (v) processIncomingPayload(v);
-                });
-
-                // Comandi: il primo valore è un comando vecchio, quindi viene ignorato
-                // (evita di rieseguire l'ultimo comando a ogni ricarica della grafica).
-                let firstCmd = true;
-                db.ref('basket/cmd').on('value', snap => {
-                    const v = snap.val();
-                    if (firstCmd) {
-                        firstCmd = false;
-                        if (v) {
-                            if (v.uid) lastProcessedUid = v.uid;
-                            if (v.t) lastProcessedTs = Math.max(lastProcessedTs, v.t);
-                        }
-                        return;
-                    }
-                    if (v) processIncomingPayload(v);
-                });
-            } catch (e) {
-                console.warn('Firebase non disponibile:', e);
-            }
-        }
-
         function loadInitialStoredState() {
             try {
                 const savedRosters = localStorage.getItem(ROSTER_STORAGE_KEY);
@@ -915,9 +877,9 @@
             }
         }
 
-        const logoPath = 'Loghi/'; 
+        const logoPath = 'loghi/';
         const fotoPath = 'foto/';
-        const ext = '.PNG';        
+        const ext = '.png';
 
         let sH = 0, sG = 0, fH = 0, fG = 0, time = 600, running = false, pIdx = 0;
         let lastBonusStateH = false, lastBonusStateG = false;
@@ -974,9 +936,12 @@
                 img.removeAttribute('src');
                 return;
             }
+            // Su GitHub Pages maiuscole e minuscole contano: si provano piu' varianti del nome scritto in console.
+            const titleCase = fileBase.toLowerCase().replace(/(^|\s)(\S)/g, (m, sp, ch) => sp + ch.toUpperCase());
+            const variants = [...new Set([fileBase, fileBase.toUpperCase(), titleCase, fileBase.toLowerCase()])];
             const candidates = [
-                `${logoPath}${encodeURIComponent(fileBase)}.png`,
-                `${logoPath}${encodeURIComponent(fileBase)}.PNG`
+                ...variants.map(v => `${logoPath}${encodeURIComponent(v)}.png`),
+                ...variants.map(v => `${logoPath}${encodeURIComponent(v)}.PNG`)
             ];
             let attempt = 0;
             img.onerror = function() {
@@ -1106,7 +1071,7 @@
             img.onerror = function() {
                 if (this.dataset.triedLower !== '1') {
                     this.dataset.triedLower = '1';
-                    this.src = `${fotoPath}${data.num}.png`;
+                    this.src = `${fotoPath}${data.num}.PNG`;
                 } else if (this.dataset.triedDefault !== '1') {
                     this.dataset.triedDefault = '1';
                     this.src = `${fotoPath}default.jpg`;
@@ -1470,7 +1435,6 @@
         }, 1000);
 
         loadInitialStoredState();
-        startFirebaseListeners();
         updateUI();
     </script>
 </body>
