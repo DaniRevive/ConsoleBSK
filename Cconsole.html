@@ -311,6 +311,8 @@
         .upload-box { background: #030712; border: 1px dashed var(--border-color); padding: 8px; border-radius: 8px; font-size: 10px; }
         .upload-box input { margin-top: 2px; width: 100%; color: var(--text-muted); font-size: 9px; }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
@@ -520,6 +522,26 @@
     </nav>
 
     <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxsQHMQSVBxtx69bEsvheEDt7sylRxfEQ",
+            authDomain: "basket-30626.firebaseapp.com",
+            databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "basket-30626",
+            storageBucket: "basket-30626.firebasestorage.app",
+            messagingSenderId: "1060504671681",
+            appId: "1:1060504671681:web:66e926859afc79794d8b40",
+            measurementId: "G-7RNDVN6GEM"
+        };
+        let fbDb = null;
+        try {
+            if (window.firebase) {
+                firebase.initializeApp(firebaseConfig);
+                fbDb = firebase.database();
+            }
+        } catch (e) {
+            console.warn('Firebase non disponibile:', e);
+        }
+
         const CHANNEL_NAME = 'basket_pro_channel';
         const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
         const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
@@ -537,6 +559,10 @@
         function publishMessage(payload, storageKey) {
             if (channel) {
                 channel.postMessage(payload);
+            }
+            if (fbDb) {
+                const path = storageKey === ROSTER_STORAGE_KEY ? 'basket/rosters' : 'basket/cmd';
+                fbDb.ref(path).set(payload).catch(err => console.warn('Firebase write fallita:', err));
             }
             try {
                 localStorage.setItem(storageKey, JSON.stringify(payload));

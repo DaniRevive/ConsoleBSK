@@ -638,6 +638,8 @@
         }
         .break-countdown-box span { display: inline-block; transform: skewX(12deg); }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body class="pos-bottom-center">
 
@@ -801,6 +803,17 @@
     </div>
 
     <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxsQHMQSVBxtx69bEsvheEDt7sylRxfEQ",
+            authDomain: "basket-30626.firebaseapp.com",
+            databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "basket-30626",
+            storageBucket: "basket-30626.firebasestorage.app",
+            messagingSenderId: "1060504671681",
+            appId: "1:1060504671681:web:66e926859afc79794d8b40",
+            measurementId: "G-7RNDVN6GEM"
+        };
+
         const CHANNEL_NAME = 'basket_pro_channel';
         const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
         const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
@@ -856,6 +869,39 @@
                 }
             }
         });
+
+        // Ricezione comandi da Firebase (console su un altro dispositivo)
+        function startFirebaseListeners() {
+            try {
+                if (!window.firebase) return;
+                firebase.initializeApp(firebaseConfig);
+                const db = firebase.database();
+
+                // Roster: applica anche il valore iniziale (stato corrente)
+                db.ref('basket/rosters').on('value', snap => {
+                    const v = snap.val();
+                    if (v) processIncomingPayload(v);
+                });
+
+                // Comandi: il primo valore è un comando vecchio, quindi viene ignorato
+                // (evita di rieseguire l'ultimo comando a ogni ricarica della grafica).
+                let firstCmd = true;
+                db.ref('basket/cmd').on('value', snap => {
+                    const v = snap.val();
+                    if (firstCmd) {
+                        firstCmd = false;
+                        if (v) {
+                            if (v.uid) lastProcessedUid = v.uid;
+                            if (v.t) lastProcessedTs = Math.max(lastProcessedTs, v.t);
+                        }
+                        return;
+                    }
+                    if (v) processIncomingPayload(v);
+                });
+            } catch (e) {
+                console.warn('Firebase non disponibile:', e);
+            }
+        }
 
         function loadInitialStoredState() {
             try {
@@ -1424,6 +1470,7 @@
         }, 1000);
 
         loadInitialStoredState();
+        startFirebaseListeners();
         updateUI();
     </script>
 </body>
