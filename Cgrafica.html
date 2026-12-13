@@ -800,15 +800,31 @@
         </div>
     </div>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script>
         const CHANNEL_NAME = 'basket_pro_channel';
         const CMD_STORAGE_KEY = 'basket_pro_last_cmd';
         const ROSTER_STORAGE_KEY = 'basket_pro_rosters';
 
+        // --- Firebase (Realtime Database) ---------------------------------
+        // La apiKey web non e' un segreto: la sicurezza dipende dalle regole del database.
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxsQHMQSVBxtx69bEsvheEDt7sylRxfEQ",
+            authDomain: "basket-30626.firebaseapp.com",
+            databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "basket-30626",
+            storageBucket: "basket-30626.firebasestorage.app",
+            messagingSenderId: "1060504671681",
+            appId: "1:1060504671681:web:66e926859afc79794d8b40"
+        };
+        const FB_PATH_CMD = 'basket/cmd';
+        const FB_PATH_ROSTERS = 'basket/rosters';
+
         const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
         // Console e grafica sullo stesso browser ricevono lo stesso messaggio piu' volte
-        // (BroadcastChannel e localStorage): si tiene un elenco degli ultimi uid gia' eseguiti.
+        // (BroadcastChannel, localStorage, Firebase): si tiene un elenco degli ultimi uid gia' eseguiti.
         const processedUids = new Set();
         let lastProcessedTs = 0;
         let lastProcessedRosterTs = 0;
@@ -840,6 +856,47 @@
             if (data.t) lastProcessedTs = Math.max(lastProcessedTs, data.t);
 
             handleCommand(data.cmd);
+        }
+
+        // Ricezione da Firebase (console su un altro dispositivo o browser)
+        function startFirebaseListeners() {
+            try {
+                if (!window.firebase) {
+                    console.warn('SDK Firebase non caricato: la grafica riceve solo dallo stesso browser.');
+                    return;
+                }
+                firebase.initializeApp(firebaseConfig);
+                const db = firebase.database();
+
+                // Roster: applica subito anche lo stato corrente.
+                db.ref(FB_PATH_ROSTERS).on('value', snap => {
+                    const v = snap.val();
+                    if (!v) return;
+                    // Firebase non salva gli array vuoti: li ripristina.
+                    if (v.rosters) {
+                        v.rosters = { home: v.rosters.home || [], guest: v.rosters.guest || [] };
+                    }
+                    processIncomingPayload(v);
+                });
+
+                // Comandi: il primo valore e' l'ultimo comando gia' eseguito, quindi si ignora
+                // (evita di rieseguirlo a ogni ricarica della grafica).
+                let firstCmd = true;
+                db.ref(FB_PATH_CMD).on('value', snap => {
+                    const v = snap.val();
+                    if (firstCmd) {
+                        firstCmd = false;
+                        if (v) {
+                            if (v.uid) rememberUid(v.uid);
+                            if (v.t) lastProcessedTs = Math.max(lastProcessedTs, v.t);
+                        }
+                        return;
+                    }
+                    processIncomingPayload(v);
+                });
+            } catch (e) {
+                console.warn('Firebase non disponibile:', e);
+            }
         }
 
         if (channel) {
@@ -1435,6 +1492,7 @@
         }, 1000);
 
         loadInitialStoredState();
+        startFirebaseListeners();
         updateUI();
     </script>
 </body>
