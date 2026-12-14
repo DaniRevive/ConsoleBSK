@@ -736,29 +736,48 @@
         import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         const firebaseConfig = {
-            apiKey: "AIzaSyAxsQHMSVBxtx69bEsvheEDt7sylRxfEQ",
+            apiKey: "AIzaSyAxsQHMQSVBxtx69bEsvheEDt7sylRxfEQ",
             authDomain: "basket-30626.firebaseapp.com",
             databaseURL: "https://basket-30626-default-rtdb.europe-west1.firebasedatabase.app",
             projectId: "basket-30626",
             storageBucket: "basket-30626.firebasestorage.app",
             messagingSenderId: "1060504671681",
-            appId: "1:1060504671681:web:66e026850afc70704d8b40"
+            appId: "1:1060504671681:web:66e926859afc79794d8b40"
         };
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        onValue(ref(db, 'stream_control'), (snapshot) => {
+        // Percorsi scritti dalla console (Aconsole / Cconsole): basket/cmd e basket/rosters.
+        const processedUids = new Set();
+        function alreadyProcessed(data) {
+            if (!data || !data.uid) return false;
+            if (processedUids.has(data.uid)) return true;
+            processedUids.add(data.uid);
+            if (processedUids.size > 200) processedUids.delete(processedUids.values().next().value);
+            return false;
+        }
+
+        // Il primo valore letto e' l'ultimo comando gia' eseguito: si ignora,
+        // cosi' ricaricando la grafica non viene rieseguito.
+        let firstCmd = true;
+        onValue(ref(db, 'basket/cmd'), (snapshot) => {
             const data = snapshot.val();
-            if (data && data.cmd) {
+            if (firstCmd) {
+                firstCmd = false;
+                if (data && data.uid) processedUids.add(data.uid);
+                return;
+            }
+            if (data && data.cmd && !alreadyProcessed(data)) {
                 handleCommand(data.cmd);
             }
         });
 
-        onValue(ref(db, 'stream_rosters'), (snapshot) => {
+        onValue(ref(db, 'basket/rosters'), (snapshot) => {
             const data = snapshot.val();
             if (data && data.rosters) {
-                renderRostersTV(data.rosters);
+                // Firebase non salva gli array vuoti: li ripristina.
+                renderRostersTV({ home: data.rosters.home || [], guest: data.rosters.guest || [] });
             }
         });
 
