@@ -1137,26 +1137,27 @@
             const bonusHome = document.getElementById('bonus-lbl-home');
             const bonusGuest = document.getElementById('bonus-lbl-guest');
             
-            if (fH >= 5) {
-                bonusHome.classList.add('active');
-                if (!lastBonusStateH) { 
-                    bonusHome.classList.remove('bonus-flashing'); 
-                    void bonusHome.offsetWidth; 
-                    bonusHome.classList.add('bonus-flashing'); 
-                    lastBonusStateH = true; 
+          
+            if (fG >= 4) {
+                bonusGuest.classList.add('active');
+                if (!lastBonusStateG) {
+                    bonusGuest.classList.remove('bonus-flashing');
+                    void bonusGuest.offsetWidth;
+                    bonusGuest.classList.add('bonus-flashing');
+                    lastBonusStateG = true;
                 }
-            } else { 
-                bonusHome.classList.remove('active', 'bonus-flashing'); 
-                lastBonusStateH = false; 
+            } else {
+                bonusGuest.classList.remove('active', 'bonus-flashing');
+                lastBonusStateG = false;
             }
-
-            fG >= 5 ? bonusGuest.classList.add('active') : bonusGuest.classList.remove('active');
         }
 
         setInterval(() => {
             if (running && time > 0) { time--; updateUI(); }
         }, 1000);
 
+        loadInitialStoredState();
+        startFirebaseListeners();
         updateUI();
     </script>
 </body>
