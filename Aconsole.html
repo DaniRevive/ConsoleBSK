@@ -29,7 +29,7 @@
 
         body {
             margin: 0;
-            padding: 0 0 20px 0;
+            padding: 0 0 24px 0;
             background-color: var(--bg-main);
             font-family: 'Montserrat', sans-serif;
             color: var(--text-main);
@@ -56,13 +56,14 @@
         .btn-master-timer {
             background: linear-gradient(135deg, #10b981, #059669);
             color: #fff;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 900;
-            padding: 10px 6px;
-            border-radius: 8px;
+            padding: 12px 6px;
+            border-radius: 9px;
             border: none;
             text-transform: uppercase;
             cursor: pointer;
+            min-height: 44px;
         }
         .btn-master-timer:active { transform: scale(0.96); }
 
@@ -70,28 +71,30 @@
             background: var(--bg-elevated);
             color: #fff;
             border: 1px solid var(--border-color);
-            border-radius: 8px;
+            border-radius: 9px;
             font-weight: 900;
-            font-size: 10px;
+            font-size: 11px;
             padding: 8px 4px;
             text-transform: uppercase;
             cursor: pointer;
+            min-height: 44px;
         }
         .btn-top-sub.gold { background: var(--accent-gold); color: #000; border: none; }
         .btn-top-sub:active { transform: scale(0.96); }
 
         .main-container {
-            max-width: 1100px;
+            width: 100%;
+            max-width: 960px;
             margin: 0 auto;
             padding: 10px;
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr;
             gap: 10px;
         }
 
-        @media (max-width: 760px) {
+        @media (min-width: 820px) {
             .main-container {
-                grid-template-columns: 1fr;
+                grid-template-columns: repeat(2, 1fr);
             }
         }
 
@@ -110,9 +113,45 @@
             font-weight: 900;
             text-transform: uppercase;
             color: var(--text-muted);
-            letter-spacing: 0.8px;
+            letter-spacing: 0.7px;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 5px;
+        }
+
+        .accordion-toggle {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 2px;
+            cursor: pointer;
+            min-height: 36px;
+        }
+
+        .accordion-icon {
+            font-size: 12px;
+            color: var(--accent-gold);
+            transition: transform 0.2s ease;
+        }
+
+        .accordion-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .accordion-panel.open {
+            display: flex;
         }
 
         .dual-teams-container {
@@ -123,7 +162,7 @@
 
         .team-column {
             background: var(--bg-elevated);
-            border-radius: 8px;
+            border-radius: 9px;
             padding: 8px;
             display: flex;
             flex-direction: column;
@@ -134,7 +173,7 @@
         .team-column.guest { border-top-color: var(--accent-guest); }
 
         .team-col-header {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 900;
             text-align: center;
             text-transform: uppercase;
@@ -146,33 +185,35 @@
             background: #090d16;
             color: #fff;
             border: 1px solid rgba(255,255,255,0.08);
-            padding: 8px 4px;
-            border-radius: 7px;
+            padding: 10px 4px;
+            border-radius: 8px;
             font-weight: 900;
-            font-size: 10px;
+            font-size: 11px;
             cursor: pointer;
             text-transform: uppercase;
             text-align: center;
+            min-height: 40px;
         }
         .btn-compact:active { transform: scale(0.95); filter: brightness(1.2); }
         .btn-compact.home-bg { background: var(--accent-home); }
         .btn-compact.guest-bg { background: var(--accent-guest); }
         .btn-compact.danger-bg { background: var(--accent-red); color: #fff; }
 
-        .grid-compact-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-        .grid-compact-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .grid-compact-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .grid-compact-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
         .btn {
             background: var(--bg-elevated);
             color: #fff;
             border: 1px solid rgba(255,255,255,0.1);
-            padding: 9px 8px;
+            padding: 10px 8px;
             border-radius: 8px;
             font-weight: 900;
             font-size: 10px;
             cursor: pointer;
             text-transform: uppercase;
+            min-height: 40px;
         }
         .btn:active { transform: scale(0.96); }
         .btn-danger { background: var(--accent-red); }
@@ -180,38 +221,55 @@
         .btn-blue { background: var(--accent-blue); }
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 
-        .team-input-group { display: flex; gap: 5px; }
+        .teams-edit-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        @media (min-width: 640px) {
+            .teams-edit-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .team-input-group { display: flex; gap: 6px; }
         .team-input-group input {
             flex: 1;
+            min-width: 0;
             background: #030712;
             border: 1px solid var(--border-color);
             color: #fff;
-            padding: 7px 8px;
-            border-radius: 7px;
+            padding: 9px 10px;
+            border-radius: 8px;
             font-weight: 700;
-            font-size: 11px;
+            font-size: 12px;
             outline: none;
+            min-height: 40px;
         }
         .btn-apply-team {
             background: var(--accent-gold);
             color: #030712;
             border: none;
-            padding: 0 10px;
-            border-radius: 7px;
+            padding: 0 12px;
+            border-radius: 8px;
             font-weight: 900;
             font-size: 10px;
             text-transform: uppercase;
             cursor: pointer;
+            min-height: 40px;
+            flex-shrink: 0;
         }
-        .color-selector-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+        .color-selector-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
         .btn-color {
             border: 1px solid rgba(255,255,255,0.25);
-            border-radius: 6px;
-            padding: 7px 2px;
+            border-radius: 7px;
+            padding: 9px 2px;
             font-size: 9px;
             font-weight: 900;
             text-transform: uppercase;
             cursor: pointer;
+            min-height: 36px;
         }
     </style>
 </head>
@@ -291,33 +349,39 @@
         </div>
 
         <div class="card" style="grid-column: 1 / -1;">
-            <div class="card-title">Nomi e Colori Squadre</div>
-            <div class="grid-2">
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                    <div class="team-input-group">
-                        <input type="text" id="input-team-h" value="CASA" placeholder="Nome Casa">
-                        <button class="btn-apply-team" onclick="updateTeamName('h')">Imposta</button>
-                    </div>
-                    <div class="color-selector-row">
-                        <button class="btn-color" style="background:#ffffff; color:#000;" onclick="sendCmd('set_home_color|bianco')">Bianco</button>
-                        <button class="btn-color" style="background:#10b981; color:#000;" onclick="sendCmd('set_home_color|verde')">Verde</button>
-                        <button class="btn-color" style="background:#ff2a5f; color:#fff;" onclick="sendCmd('set_home_color|rosso')">Rosso</button>
-                        <button class="btn-color" style="background:#00f0ff; color:#000;" onclick="sendCmd('set_home_color|blu')">Blu</button>
-                        <button class="btn-color" style="background:#fbbf24; color:#000;" onclick="sendCmd('set_home_color|oro')">Oro</button>
-                    </div>
-                </div>
+            <button type="button" class="accordion-toggle" id="btn-toggle-teams" aria-expanded="false" onclick="toggleTeamsPanel()">
+                <span>🎨 Nomi e Colori Squadre</span>
+                <span class="accordion-icon" id="icon-teams">▼</span>
+            </button>
 
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                    <div class="team-input-group">
-                        <input type="text" id="input-team-g" value="OSPITI" placeholder="Nome Ospiti">
-                        <button class="btn-apply-team" onclick="updateTeamName('g')">Imposta</button>
+            <div class="accordion-panel" id="panel-teams">
+                <div class="teams-edit-grid">
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="team-input-group">
+                            <input type="text" id="input-team-h" value="CASA" placeholder="Nome Casa">
+                            <button class="btn-apply-team" onclick="updateTeamName('h')">Imposta</button>
+                        </div>
+                        <div class="color-selector-row">
+                            <button class="btn-color" style="background:#ffffff; color:#000;" onclick="sendCmd('set_home_color|bianco')">Bianco</button>
+                            <button class="btn-color" style="background:#10b981; color:#000;" onclick="sendCmd('set_home_color|verde')">Verde</button>
+                            <button class="btn-color" style="background:#ff2a5f; color:#fff;" onclick="sendCmd('set_home_color|rosso')">Rosso</button>
+                            <button class="btn-color" style="background:#00f0ff; color:#000;" onclick="sendCmd('set_home_color|blu')">Blu</button>
+                            <button class="btn-color" style="background:#fbbf24; color:#000;" onclick="sendCmd('set_home_color|oro')">Oro</button>
+                        </div>
                     </div>
-                    <div class="color-selector-row">
-                        <button class="btn-color" style="background:#ffffff; color:#000;" onclick="sendCmd('set_guest_color|bianco')">Bianco</button>
-                        <button class="btn-color" style="background:#10b981; color:#000;" onclick="sendCmd('set_guest_color|verde')">Verde</button>
-                        <button class="btn-color" style="background:#ff2a5f; color:#fff;" onclick="sendCmd('set_guest_color|rosso')">Rosso</button>
-                        <button class="btn-color" style="background:#00f0ff; color:#000;" onclick="sendCmd('set_guest_color|blu')">Blu</button>
-                        <button class="btn-color" style="background:#fbbf24; color:#000;" onclick="sendCmd('set_guest_color|oro')">Oro</button>
+
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        <div class="team-input-group">
+                            <input type="text" id="input-team-g" value="OSPITI" placeholder="Nome Ospiti">
+                            <button class="btn-apply-team" onclick="updateTeamName('g')">Imposta</button>
+                        </div>
+                        <div class="color-selector-row">
+                            <button class="btn-color" style="background:#ffffff; color:#000;" onclick="sendCmd('set_guest_color|bianco')">Bianco</button>
+                            <button class="btn-color" style="background:#10b981; color:#000;" onclick="sendCmd('set_guest_color|verde')">Verde</button>
+                            <button class="btn-color" style="background:#ff2a5f; color:#fff;" onclick="sendCmd('set_guest_color|rosso')">Rosso</button>
+                            <button class="btn-color" style="background:#00f0ff; color:#000;" onclick="sendCmd('set_guest_color|blu')">Blu</button>
+                            <button class="btn-color" style="background:#fbbf24; color:#000;" onclick="sendCmd('set_guest_color|oro')">Oro</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -356,6 +420,15 @@
         let scoreboardVisible = true;
         let timeVisible = true;
         let cmdSeq = Number(sessionStorage.getItem('basket_cmd_seq') || '0');
+
+        window.toggleTeamsPanel = function() {
+            const panel = document.getElementById('panel-teams');
+            const btn = document.getElementById('btn-toggle-teams');
+            const icon = document.getElementById('icon-teams');
+            const isOpen = panel.classList.toggle('open');
+            btn.setAttribute('aria-expanded', String(isOpen));
+            icon.textContent = isOpen ? '▲' : '▼';
+        }
 
         function publishCmd(payload) {
             if (channel) {
